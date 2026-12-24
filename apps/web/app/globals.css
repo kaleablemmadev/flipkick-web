@@ -18,3 +18,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+.reveal { display: grid; gap: 1rem; justify-items: center; padding: 2rem; }
+.reveal .card {
+  display: grid; place-items: center; width: 9rem; height: 12rem;
+  border-radius: 1rem; background: #1b2430; border: 1px solid #2d3a4b;
+}
+.reveal button {
+  padding: 0.75rem 1.5rem; border: 0; border-radius: 999px;
+  background: #3dd68c; color: #0b0f14; font-weight: 700; cursor: pointer;
+}
+.reveal button:disabled { opacity: 0.5; cursor: default; }

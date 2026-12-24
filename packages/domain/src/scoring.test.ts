@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubWeeklyBonus, playerMatchScore, scoresToPoints } from './scoring.js';
+import { clubWeeklyBonus, playerMatchScore, scoresToPoints } from './scoring';
 
 const base = {
   position: 'MID' as const, minutesPlayed: 0, goals: 0, assists: 0, cleanSheet: false,

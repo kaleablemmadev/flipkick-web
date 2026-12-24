@@ -1,2 +1,3 @@
-export * from './scoring.js';
-export * from './tiers.js';
+export * from './scoring';
+export * from './tiers';
+export * from './reveal';
