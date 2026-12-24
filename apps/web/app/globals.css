@@ -254,3 +254,14 @@ body {
 .fcard .full .nation { display: flex; gap: .4rem; align-items: center; font-size: .8rem; }
 .fcard .full .club-row { display: flex; gap: .4rem; align-items: center; font-size: .75rem; opacity: .85; }
 .fcard .full .flag { font-size: 1.1rem; }
+
+/* ===== Mobile fit: three cards side by side at any width ===== */
+.row { flex-wrap: nowrap; gap: clamp(.4rem, 2vw, 1.25rem); width: 100%; min-height: 0; }
+.fcard { width: clamp(96px, 29vw, 190px); height: calc(clamp(96px, 29vw, 190px) * 1.58); }
+.fcard .face { padding: clamp(8px, 2.4vw, 14px); }
+.fcard .only { padding: clamp(8px, 2.4vw, 14px); }
+.fcard .ovr { font-size: clamp(1.6rem, 6vw, 2.6rem); }
+.fcard .full .name { font-size: clamp(.7rem, 2.8vw, .95rem); }
+.stats-only .stat { grid-template-columns: 2rem 1fr 1.6rem; font-size: clamp(.6rem, 2.2vw, .8rem); }
+.flag-only .big-flag { font-size: clamp(2.6rem, 10vw, 5rem); }
+.fcard .crest, .fcard svg { max-width: 100%; height: auto; }
