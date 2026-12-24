@@ -22,6 +22,41 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
   const [saved, setSaved] = useState<'idle' | 'saved'>('idle');
   const pitchRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  const focusAfterMove = useRef<string | null>(null);
+
+  // Keep keyboard focus on the moved player after an arrow-key move.
+  useEffect(() => {
+    const id = focusAfterMove.current;
+    if (!id) return;
+    focusAfterMove.current = null;
+    pitchRef.current?.querySelector<HTMLButtonElement>(`[data-pid="${id}"]`)?.focus();
+  }, [lineup]);
+
+  // Arrow keys move the picked-up starter toward the nearest slot in that direction.
+  const moveWithKeys = (i: number, key: string) => {
+    const dirs: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    const dir = dirs[key];
+    if (!dir) return;
+    const from = coords[i];
+    if (!from) return;
+    let best = -1;
+    let bestDist = Infinity;
+    coords.forEach((c, j) => {
+      if (j === i) return;
+      const dx = c.x - from.x;
+      const dy = c.y - from.y;
+      const along = dx * dir[0] + dy * dir[1];
+      if (along <= 0) return;
+      const dist = Math.hypot(dx, dy);
+      if (dist < bestDist) { bestDist = dist; best = j; }
+    });
+    if (best < 0) return;
+    const target: Location = { kind: 'start', index: best };
+    const pid = lineup.starters[i];
+    swap({ kind: 'start', index: i }, target);
+    setSelected(target);
+    if (pid) focusAfterMove.current = pid;
+  };
 
   // Restore a saved lineup when this squad first appears.
   useEffect(() => {
@@ -135,7 +170,12 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
               className={`pmark rarity-${p.rarity} ${isSel(loc) ? 'sel' : ''} ${off ? 'off' : ''}`}
               style={{ left: `${coords[i]!.x}%`, top: `${coords[i]!.y}%` }}
               onClick={() => tap(loc)}
-              aria-label={`${p.name}, ${p.pos} ${p.rating}${off ? ', out of position' : ''}`}
+              onKeyDown={(e) => {
+                if (isSel(loc) && e.key.startsWith('Arrow')) { e.preventDefault(); moveWithKeys(i, e.key); }
+              }}
+              data-pid={id}
+              aria-pressed={isSel(loc)}
+              aria-label={`${p.name}, ${p.pos} ${p.rating}${off ? ', out of position' : ''}${isSel(loc) ? '. Picked up: use arrow keys to move, Enter to drop' : ''}`}
             >
               <span className="pm-ovr">{p.rating}</span>
               <span className="pm-name">{p.name.split(' ').slice(-1)[0]}</span>
@@ -146,6 +186,7 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
       </div>
 
       <div className="lineup-actions">
+        <p className="pitch-hint muted">Tap or press Enter on a player to pick them up, then tap or use arrow keys to move them.</p>
         <button className="skip" onClick={bestXI}>Best XI for {formation}</button>
         <button className="btn primary small" onClick={save}>{saved === 'saved' ? 'Saved ✓' : 'Save lineup'}</button>
       </div>
