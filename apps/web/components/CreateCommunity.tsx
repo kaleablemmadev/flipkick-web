@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { loadCommunities, saveCommunities, slugify, type Community } from '@/lib/communities';
 
 const CAPS = [100, 250, 500] as const;
 
@@ -18,21 +17,24 @@ export default function CreateCommunity() {
   const trimmed = name.trim();
   const valid = trimmed.length >= 3 && trimmed.length <= 24;
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!valid) return setError('Name must be 3 to 24 characters.');
-    const list = loadCommunities();
-    const id = slugify(trimmed);
-    if (list.some((c) => c.id === id || c.name.toLowerCase() === trimmed.toLowerCase())) {
-      return setError('A community with that name already exists.');
-    }
     setSubmitting(true);
-    const created: Community = {
-      id, name: trimmed, description: description.trim() || 'New community.', members: 1, owner: 'You',
-      myPoints: 1000, myRank: 1, season: 'Starts at 100 members', cap, pending: true,
-    };
-    saveCommunities([created, ...list]);
-    router.push(`/communities/${id}`);
+    setError(null);
+    try {
+      const res = await fetch('/api/communities', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: trimmed, description, cap }),
+      });
+      const data = (await res.json()) as { id?: string; error?: string };
+      if (!res.ok || !data.id) throw new Error(data.error ?? 'Could not create the community');
+      router.push(`/communities/${data.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create the community');
+      setSubmitting(false);
+    }
   }
 
   return (

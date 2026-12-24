@@ -13,6 +13,7 @@ export interface Community {
   cap: number;
   pending: boolean;
   entered?: boolean;
+  joined?: boolean;
 }
 
 export const SEED: Community[] = [

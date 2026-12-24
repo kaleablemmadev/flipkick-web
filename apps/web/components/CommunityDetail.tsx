@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { loadCommunities, nextTier, saveCommunities, tierOf, type Community } from '@/lib/communities';
+import { nextTier, tierOf, type Community } from '@/lib/communities';
 
 export const SEASON_ENTRY_POINTS = 100;
 import { TIERS } from '@flipkick/domain';
@@ -14,21 +14,45 @@ export default function CommunityDetail({ id }: { id: string }) {
   const [confirming, setConfirming] = useState(false);
   const [joined, setJoined] = useState(false);
 
+  const [signedIn, setSignedIn] = useState(true);
+  const [message, setMessage] = useState<string | null>(null);
+
   useEffect(() => {
-    setCommunity(loadCommunities().find((c) => c.id === id) ?? null);
+    fetch(`/api/communities/${encodeURIComponent(id)}`, { cache: 'no-store' })
+      .then(async (r) => {
+        if (r.status === 404) return setCommunity(null);
+        const d = (await r.json()) as { community: Community; signedIn: boolean };
+        setSignedIn(d.signedIn);
+        setCommunity(d.community);
+      })
+      .catch(() => setCommunity(null));
   }, [id]);
+
+  async function callApi(action: 'join' | 'enter') {
+    setMessage(null);
+    const res = await fetch(`/api/communities/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+    const data = (await res.json()) as { community?: Community; error?: string };
+    if (!res.ok || !data.community) throw new Error(data.error ?? 'Something went wrong');
+    setCommunity(data.community);
+    return data.community;
+  }
 
   if (community === undefined) return <p className="muted page-pad">Loading…</p>;
   if (community === null) notFound();
 
-  const enter = () => {
-    if (community.myPoints < SEASON_ENTRY_POINTS) return;
-    const updated = { ...community, myPoints: community.myPoints - SEASON_ENTRY_POINTS, myRank: community.myRank || community.members, entered: true };
-    const all = loadCommunities().map((c) => (c.id === updated.id ? updated : c));
-    saveCommunities(all);
-    setCommunity(updated);
-    setConfirming(false);
-    setJoined(true);
+  const join = async () => {
+    try { await callApi('join'); } catch (e) { setMessage(e instanceof Error ? e.message : 'Could not join'); }
+  };
+
+  const enter = async () => {
+    try {
+      await callApi('enter');
+      setConfirming(false);
+      setJoined(true);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Could not enter the season');
+      setConfirming(false);
+    }
   };
 
   const tier = tierOf(community);
@@ -51,7 +75,11 @@ export default function CommunityDetail({ id }: { id: string }) {
           <p className="muted">Owner {community.owner} · Cap {community.cap}</p>
         </div>
         <div className="detail-actions">
-          {community.entered ? (
+          {!signedIn ? (
+            <Link className="btn primary" href="/account">Sign in to join</Link>
+          ) : !community.joined ? (
+            <button className="btn primary" onClick={join}>Join community</button>
+          ) : community.entered ? (
             <button className="btn primary" disabled>You’re in this season</button>
           ) : (
             <button className="btn primary" disabled={!canEnter} onClick={() => setConfirming(true)}>
@@ -61,6 +89,8 @@ export default function CommunityDetail({ id }: { id: string }) {
           <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(window.location.href)}>Copy invite link</button>
         </div>
       </header>
+
+      {message && <p role="alert" className="form-error">{message}</p>}
 
       <div className="stat-grid">
         <div className="stat-card"><span>Members</span><b>{community.members.toLocaleString()}</b></div>

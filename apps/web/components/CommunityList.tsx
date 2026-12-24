@@ -2,16 +2,20 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { loadCommunities, tierOf, type Community } from '@/lib/communities';
+import { tierOf, type Community } from '@/lib/communities';
 
 export default function CommunityList() {
   const [list, setList] = useState<Community[]>([]);
   const [query, setQuery] = useState('');
   const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(true);
 
   useEffect(() => {
-    setList(loadCommunities());
-    setReady(true);
+    fetch('/api/communities', { cache: 'no-store' })
+      .then((r) => r.json() as Promise<{ communities: Community[]; signedIn: boolean }>)
+      .then((d) => { setList(d.communities); setSignedIn(d.signedIn); })
+      .catch(() => setList([]))
+      .finally(() => setReady(true));
   }, []);
 
   const shown = useMemo(
@@ -40,8 +44,14 @@ export default function CommunityList() {
       </label>
 
       {!ready && <p className="muted">Loading…</p>}
+      {ready && !signedIn && (
+        <div className="empty-state">
+          <p className="muted">Sign in to see the communities you have joined.</p>
+          <Link className="btn primary" href="/account">Sign in</Link>
+        </div>
+      )}
 
-      {ready && shown.length === 0 && (
+      {ready && signedIn && shown.length === 0 && (
         <div className="empty">
           <p>No communities match “{query}”.</p>
           <Link href="/communities/new" className="btn ghost">Create one</Link>
