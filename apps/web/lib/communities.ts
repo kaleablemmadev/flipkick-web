@@ -12,6 +12,7 @@ export interface Community {
   season: string;
   cap: number;
   pending: boolean;
+  entered?: boolean;
 }
 
 export const SEED: Community[] = [

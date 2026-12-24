@@ -109,3 +109,20 @@
 .row-between { display: flex; justify-content: space-between; font-size: .9rem; font-weight: 600; }
 .track { height: 10px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
 .track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--violet), var(--gold)); box-shadow: 0 0 16px rgba(179,136,255,.5); }
+
+/* ===== Formations, drag, team rating ===== */
+.lineup-head { justify-content: space-between; width: 100%; }
+.team-rating { display: inline-flex; align-items: baseline; gap: .5rem; padding: .3rem .9rem; border-radius: 999px; border: 1px solid rgba(255,209,102,.4); background: rgba(255,209,102,.1); }
+.team-rating span { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #cfd8e6; }
+.team-rating b { font-size: 1.3rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+.formations { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: center; }
+.fchip { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: var(--fg); padding: .4rem .8rem; border-radius: 999px; font-weight: 700; font-size: .8rem; cursor: pointer; font-variant-numeric: tabular-nums; transition: background .2s, border-color .2s; }
+.fchip:hover { background: rgba(255,255,255,.1); }
+.fchip.on { color: #0b0f14; background: linear-gradient(90deg, var(--grass), var(--gold)); border-color: transparent; }
+.lineup-actions { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+.btn.small { padding: .45rem .9rem; font-size: .8rem; }
+.pmark { touch-action: none; cursor: grab; }
+.pmark:active { cursor: grabbing; }
+.confirm { display: grid; gap: .8rem; padding: 1.1rem 1.2rem; border-radius: 18px; background: linear-gradient(150deg, rgba(255,209,102,.12), rgba(255,255,255,.03)); border: 1px solid rgba(255,209,102,.35); }
+.confirm p { margin: 0; }
+.ok { margin: 0; color: var(--grass); font-weight: 700; }

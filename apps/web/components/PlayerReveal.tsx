@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from 'motion/react';
 import { useRef, useState } from 'react';
-import { drawBatch, seededRandom, SQUAD_SIZE } from '@flipkick/domain';
+import { planSquad, SQUAD_SIZE } from '@flipkick/domain';
 import { flagEmoji, makePool, STAT_LABELS, type Player, type Stats } from '../lib/players';
 import { isMuted, setCrowd, setMuted, sfx, unlockAudio } from '../lib/sound';
 import { Crest, Portrait } from './Art';
@@ -18,8 +18,9 @@ const wait = (ms: number, skipRef: { current: boolean }) =>
 
 export default function PlayerReveal() {
   const reduce = useReducedMotion();
-  const [rand] = useState(() => seededRandom(Date.now()));
-  const [pool, setPool] = useState<Player[]>(makePool);
+  const [plan, setPlan] = useState<Player[] | null>(null);
+  const [dealt, setDealt] = useState(0);
+  const [pool] = useState<Player[]>(makePool);
   const [squad, setSquad] = useState<Player[]>([]);
   const [batch, setBatch] = useState<Player[]>([]);
   const [views, setViews] = useState<View[]>([]);
@@ -97,13 +98,15 @@ export default function PlayerReveal() {
   }
 
   async function openPack() {
-    if (busy || isDone || pool.length === 0) return;
+    const exhausted = plan ? dealt >= plan.length : pool.length === 0;
+    if (busy || isDone || exhausted) return;
     unlockAudio();
     const run = ++runRef.current;
     skipRef.current = false;
-    const result = drawBatch(pool, rand);
-    const cards = result.batch as Player[];
-    setPool(result.rest as Player[]);
+    const planned = plan ?? planSquad(pool, Date.now());
+    const cards = planned.slice(dealt, dealt + 3);
+    setPlan(planned);
+    setDealt(dealt + cards.length);
     setBatch(cards);
     setViews(cards.map(() => ({ ...START })));
     setPhase('running');
@@ -158,13 +161,13 @@ export default function PlayerReveal() {
       {!isDone && phase === 'idle' && (
         <motion.button className="pack" onClick={openPack} whileHover={reduce ? undefined : { scale: 1.04 }} whileTap={reduce ? undefined : { scale: 0.96 }} aria-label="Open pack of three players">
           <span className="pack-glow" aria-hidden />
-          <span className="pack-label">Open pack</span>
+          <span className="pack-label">Open pack · {dealt}/{SQUAD_SIZE} dealt</span>
         </motion.button>
       )}
 
       {busy && (
         <div className="running">
-          <span className="status">{phase === 'group' ? 'The pack is in!' : `Player ${activeIndex + 1} of 3`}</span>
+          <span className="status">{phase === 'group' ? 'The pack is in!' : `Player ${activeIndex + 1} of ${batch.length}`}</span>
           <button className="skip" onClick={() => { skipRef.current = true; }}>Skip</button>
         </div>
       )}
