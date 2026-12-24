@@ -25,12 +25,13 @@ function sign(payload: string): string {
   return createHmac('sha256', secret()).update(payload).digest('base64url');
 }
 
-export function encodeState(state: SquadState): string {
-  const payload = Buffer.from(JSON.stringify(state)).toString('base64url');
+/** Sign any JSON value. Used for the squad and lineup cookies. */
+export function encodeSigned(value: unknown): string {
+  const payload = Buffer.from(JSON.stringify(value)).toString('base64url');
   return `${payload}.${sign(payload)}`;
 }
 
-export function decodeState(token: string | undefined): SquadState | null {
+export function decodeSigned<T>(token: string | undefined): T | null {
   if (!token) return null;
   const [payload, sig] = token.split('.');
   if (!payload || !sig) return null;
@@ -38,11 +39,21 @@ export function decodeState(token: string | undefined): SquadState | null {
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as SquadState;
-    if (!Number.isInteger(data.seed) || !Number.isInteger(data.dealt)) return null;
-    if (data.dealt < 0 || data.dealt > 22) return null;
-    return data;
+    return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as T;
   } catch {
     return null;
   }
 }
+
+export function encodeState(state: SquadState): string {
+  return encodeSigned(state);
+}
+
+export function decodeState(token: string | undefined): SquadState | null {
+  const data = decodeSigned<SquadState>(token);
+  if (!data || !Number.isInteger(data.seed) || !Number.isInteger(data.dealt)) return null;
+  if (data.dealt < 0 || data.dealt > 22) return null;
+  return data;
+}
+
+export const LINEUP_COOKIE = 'fk_lineup';

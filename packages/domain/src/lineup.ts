@@ -69,3 +69,21 @@ export function coverCount(lineup: Lineup, squad: Squadman[], formation: readonl
   const byId = new Map(squad.map((p) => [p.id, p]));
   return lineup.starters.reduce((n, id, i) => (byId.get(id)?.pos !== formation[i] ? n + 1 : n), 0);
 }
+
+export type LineupCheck = { ok: true } | { ok: false; reason: string };
+
+/**
+ * Server-side lineup check. Every saved lineup must use exactly the squad's players,
+ * each once: starters match the formation's slot count, the rest sit on the bench.
+ * Out-of-position cover is allowed (it costs points, it is not invalid).
+ */
+export function validateLineup(squad: Squadman[], lineup: Lineup, slots: readonly Slot[]): LineupCheck {
+  if (lineup.starters.length !== slots.length) return { ok: false, reason: `Need ${slots.length} starters` };
+  const ids = [...lineup.starters, ...lineup.bench];
+  if (new Set(ids).size !== ids.length) return { ok: false, reason: 'A player appears twice' };
+  const squadIds = new Set(squad.map((p) => p.id));
+  if (ids.length !== squad.length || ids.some((id) => !squadIds.has(id))) {
+    return { ok: false, reason: 'Lineup must use exactly your squad' };
+  }
+  return { ok: true };
+}

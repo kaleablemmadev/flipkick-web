@@ -8,8 +8,6 @@ import {
 } from '@flipkick/domain';
 import type { Player } from '../lib/players';
 
-const KEY = 'flipkick.lineup';
-
 interface Saved { formation: FormationName; starters: string[]; bench: string[] }
 
 export default function LineupPitch({ squad }: { squad: Player[] }) {
@@ -20,6 +18,7 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
   const [lineup, setLineup] = useState<Lineup>(() => pickBestXI(squad, slots));
   const [selected, setSelected] = useState<Location | null>(null);
   const [saved, setSaved] = useState<'idle' | 'saved'>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
   const pitchRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const focusAfterMove = useRef<string | null>(null);
@@ -58,22 +57,18 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
     if (pid) focusAfterMove.current = pid;
   };
 
-  // Restore a saved lineup when this squad first appears.
+  // Restore the lineup the server holds for this squad.
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(KEY);
-      if (!raw) return;
-      const data = JSON.parse(raw) as Saved;
-      const ids = new Set(squad.map((p) => p.id));
-      const valid = data.starters.length === 11 && data.starters.every((id) => ids.has(id));
-      if (valid && FORMATION_PRESETS.includes(data.formation)) {
+    let cancelled = false;
+    fetch('/api/lineup', { cache: 'no-store' })
+      .then((r) => r.json() as Promise<{ lineup: Saved | null }>)
+      .then(({ lineup: data }) => {
+        if (cancelled || !data) return;
         setFormation(data.formation);
-        setLineup({ starters: data.starters, bench: squad.map((p) => p.id).filter((id) => !data.starters.includes(id)) });
-      }
-    } catch {
-      // ignore a corrupt saved lineup
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        setLineup({ starters: data.starters, bench: data.bench });
+      })
+      .catch(() => { /* keep the automatic best XI */ });
+    return () => { cancelled = true; };
   }, []);
 
   const changeFormation = (f: FormationName) => {
@@ -117,14 +112,20 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
   const rating = Math.round(lineup.starters.reduce((s, id) => s + (byId.get(id)?.rating ?? 0), 0) / 11);
   const isSel = (loc: Location) => selected?.kind === loc.kind && selected.index === loc.index;
 
-  const save = () => {
+  const save = async () => {
+    setSaveError(null);
     try {
-      const data: Saved = { formation, starters: lineup.starters, bench: lineup.bench };
-      window.localStorage.setItem(KEY, JSON.stringify(data));
-    } catch {
-      // storage unavailable: the lineup still works for this visit
+      const res = await fetch('/api/lineup', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ formation, starters: lineup.starters, bench: lineup.bench }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? 'Could not save');
+      setSaved('saved');
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Could not save');
     }
-    setSaved('saved');
   };
 
   return (
@@ -188,7 +189,7 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
       <div className="lineup-actions">
         <p className="pitch-hint muted">Tap or press Enter on a player to pick them up, then tap or use arrow keys to move them.</p>
         <button className="skip" onClick={bestXI}>Best XI for {formation}</button>
-        <button className="btn primary small" onClick={save}>{saved === 'saved' ? 'Saved ✓' : 'Save lineup'}</button>
+        <button className="btn primary small" onClick={() => { void save(); }}>{saved === 'saved' ? 'Saved ✓' : 'Save lineup'}</button>
       </div>
 
       <div className="bench">
@@ -207,6 +208,7 @@ export default function LineupPitch({ squad }: { squad: Player[] }) {
         </div>
       </div>
 
+      {saveError && <p role="alert" className="muted">{saveError}</p>}
       <p className="cover-note">
         {covers === 0 ? 'Everyone is playing their natural position.' : `${covers} out of position: each costs -2 points.`}
       </p>
