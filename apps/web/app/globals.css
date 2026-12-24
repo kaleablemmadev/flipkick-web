@@ -265,3 +265,43 @@ body {
 .stats-only .stat { grid-template-columns: 2rem 1fr 1.6rem; font-size: clamp(.6rem, 2.2vw, .8rem); }
 .flag-only .big-flag { font-size: clamp(2.6rem, 10vw, 5rem); }
 .fcard .crest, .fcard svg { max-width: 100%; height: auto; }
+
+/* ===== Lineup pitch ===== */
+.lineup { width: min(680px, 96vw); display: grid; gap: .6rem; justify-items: center; }
+.lineup-head { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+.lineup h2 {
+  font-size: 1.5rem; font-weight: 900;
+  background: linear-gradient(90deg, var(--grass), var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.formation { padding: .2rem .7rem; border-radius: 999px; font-size: .75rem; font-weight: 800; background: rgba(61,214,140,.15); color: var(--grass); border: 1px solid rgba(61,214,140,.4); }
+.lineup .hint { margin: 0; font-size: .8rem; color: #9aa7bd; }
+.pitch {
+  position: relative; width: 100%; aspect-ratio: 68 / 105; border-radius: 22px; overflow: hidden;
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,.04) 0 12%, transparent 12% 24%),
+    radial-gradient(120% 80% at 50% 0%, #1f7a4f 0%, #0f4d32 60%, #0a3a26 100%);
+  box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.1);
+}
+.pitch-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pmark {
+  position: absolute; transform: translate(-50%, -50%); width: clamp(62px, 17vw, 84px);
+  display: grid; justify-items: center; gap: 2px; padding: 6px 4px; border-radius: 14px; cursor: pointer;
+  background: linear-gradient(160deg, rgba(20,30,46,.95), rgba(8,12,20,.95));
+  border: 2px solid var(--rc, #56657a); color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.45);
+}
+.pmark .pm-ovr { font-weight: 900; font-size: 1.1rem; color: var(--rc, #fff); }
+.pmark .pm-name { font-size: .7rem; font-weight: 700; }
+.pmark .pm-pos { font-size: .6rem; letter-spacing: .08em; opacity: .75; }
+.pmark.off { border-style: dashed; }
+.pmark.sel { box-shadow: 0 0 0 3px var(--gold), 0 0 26px rgba(255,209,102,.6); }
+.bench { width: 100%; display: grid; gap: .4rem; }
+.bench h3 { margin: 0; font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; color: #9aa7bd; }
+.bench-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip {
+  border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: var(--fg);
+  padding: .35rem .6rem; border-radius: 999px; font-size: .75rem; cursor: pointer;
+}
+.chip b { color: var(--gold); }
+.chip small { opacity: .6; margin-left: .2rem; }
+.chip.sel { box-shadow: 0 0 0 2px var(--gold); }
+.cover-note { margin: 0; font-size: .8rem; color: #9aa7bd; }

@@ -6,6 +6,7 @@ import { drawBatch, seededRandom, SQUAD_SIZE } from '@flipkick/domain';
 import { flagEmoji, makePool, STAT_LABELS, type Player, type Stats } from '../lib/players';
 import { isMuted, setCrowd, setMuted, sfx, unlockAudio } from '../lib/sound';
 import { Crest, Portrait } from './Art';
+import LineupPitch from './LineupPitch';
 
 // Reveal stages for one card, in order. Each stage replaces the last.
 type Stage = 'back' | 'flag' | 'club' | 'stats' | 'portrait' | 'full';
@@ -181,6 +182,8 @@ export default function PlayerReveal() {
           Pack average: <strong>{fmtAvg(batch)}</strong>
         </motion.p>
       )}
+
+      {isDone && <LineupPitch squad={squad} />}
 
       {isDone && (
         <motion.div className="squad" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
