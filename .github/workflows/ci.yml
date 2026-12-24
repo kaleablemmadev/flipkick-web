@@ -15,4 +15,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx turbo run typecheck test build
+      - run: npm run typecheck && npm run test && npm run build
