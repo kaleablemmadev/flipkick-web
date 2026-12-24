@@ -153,7 +153,7 @@ export default function PlayerReveal() {
         <p>Open a pack. Meet your players. Fill all 22 spots.</p>
       </div>
 
-      <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={SQUAD_SIZE} aria-valuenow={squad.length}>
+      <div className="progress" role="progressbar" aria-label="Squad progress" aria-valuemin={0} aria-valuemax={SQUAD_SIZE} aria-valuenow={squad.length}>
         <motion.div className="progress-fill" animate={{ width: `${(squad.length / SQUAD_SIZE) * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
         <span>{squad.length} / {SQUAD_SIZE}</span>
       </div>
@@ -167,8 +167,8 @@ export default function PlayerReveal() {
 
       {busy && (
         <div className="running">
-          <span className="status">{phase === 'group' ? 'The pack is in!' : `Player ${activeIndex + 1} of ${batch.length}`}</span>
-          <button className="skip" onClick={() => { skipRef.current = true; }}>Skip</button>
+          <span className="status" role="status" aria-live="polite">{phase === 'group' ? 'The pack is in!' : `Player ${activeIndex + 1} of ${batch.length}`}</span>
+          <button type="button" className="skip" aria-label="Skip the reveal animation" onClick={() => { skipRef.current = true; }}>Skip</button>
         </div>
       )}
 
