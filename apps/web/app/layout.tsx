@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react';
+import type { Metadata, Viewport } from 'next';
+import Nav from '@/components/Nav';
 import './globals.css';
 
-export const metadata = { title: 'Flipkick', description: 'Fantasy Premier League, reimagined.' };
+export const metadata: Metadata = { title: 'Flipkick', description: 'Fantasy Premier League, reimagined.' };
+export const viewport: Viewport = { themeColor: '#070a14' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <a href="#main" className="skip-link">Skip to content</a>
+        <Nav />
+        <main id="main" className="page">{children}</main>
+      </body>
     </html>
   );
 }
