@@ -196,3 +196,44 @@ body {
   background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(0,0,0,.3));
   box-shadow: 0 8px 20px rgba(0,0,0,.35);
 }
+
+/* ===== Sequential reveal ===== */
+.running { display: flex; gap: 1rem; align-items: center; justify-content: center; }
+.status { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: .8rem; color: var(--gold); }
+.skip {
+  border: 1px solid rgba(255,255,255,.2); background: transparent; color: var(--fg);
+  padding: .35rem .8rem; border-radius: 999px; font-size: .75rem; cursor: pointer;
+}
+.row { display: flex; gap: 1.25rem; justify-content: center; flex-wrap: wrap; perspective: 1400px; min-height: 340px; align-items: center; }
+.row.group .fcard { box-shadow: 0 0 60px rgba(255,209,102,.35); }
+.fcard {
+  position: relative; width: 190px; height: 300px; border-radius: 20px; cursor: default;
+  transform-style: preserve-3d;
+}
+.fcard .face {
+  position: absolute; inset: 0; border-radius: 20px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  padding: 14px; display: flex; flex-direction: column; gap: .5rem; overflow: hidden;
+  border: 2px solid var(--edge, #3a475a);
+}
+.fcard .back { background: repeating-linear-gradient(45deg, #1b2a40 0 10px, #142235 10px 20px); display: grid; place-items: center; }
+.fcard .front {
+  transform: rotateY(180deg);
+  background: linear-gradient(165deg, rgba(255,255,255,.08), rgba(0,0,0,.55)), linear-gradient(160deg, #1b2430, #0c1119);
+}
+.fcard.is-active { filter: drop-shadow(0 0 22px rgba(255,209,102,.35)); }
+.fcard .top { display: flex; justify-content: space-between; align-items: flex-start; }
+.fcard .ovr { font-size: 2.6rem; font-weight: 900; line-height: 1; color: var(--rc); font-variant-numeric: tabular-nums; }
+.fcard .pos { font-size: .75rem; font-weight: 800; letter-spacing: .12em; opacity: .85; }
+.fcard .nation { display: flex; gap: .4rem; align-items: center; font-size: .8rem; font-weight: 600; }
+.fcard .flag { font-size: 1.2rem; }
+.fcard .name { font-weight: 800; font-size: .95rem; letter-spacing: .02em; }
+.fcard .stats { display: grid; gap: .3rem; margin-top: auto; }
+.fcard .stat { display: grid; grid-template-columns: 2.2rem 1fr 1.6rem; gap: .4rem; align-items: center; font-size: .7rem; transition: opacity .2s; }
+.fcard .stat span { font-weight: 800; letter-spacing: .05em; opacity: .8; }
+.fcard .bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.fcard .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--violet)); }
+.fcard .stat b { text-align: right; font-variant-numeric: tabular-nums; }
+.fcard .club { font-size: .75rem; opacity: .85; border-top: 1px solid rgba(255,255,255,.1); padding-top: .4rem; }
+.summary { font-size: 1rem; color: #cfd8e6; margin: 0; }
+.summary strong { color: var(--gold); font-size: 1.3rem; }
+.squad-grid small { font-size: .7rem; }

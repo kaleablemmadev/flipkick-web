@@ -1,12 +1,16 @@
-// Synthesised game sounds via Web Audio. No audio files; works offline.
-// Browsers block audio until a user gesture, so call unlockAudio() on the first tap.
+// Synthesised sounds via Web Audio. No audio files. Browsers require a user gesture
+// before audio starts, so call unlockAudio() on the first tap.
 
 type Tone = { freq: number; dur: number; type?: OscillatorType; gain?: number; slideTo?: number; delay?: number };
 
 let ctx: AudioContext | null = null;
 let muted = false;
+let crowdGain: GainNode | null = null;
 
-export function setMuted(value: boolean) { muted = value; }
+export function setMuted(value: boolean) {
+  muted = value;
+  if (crowdGain && ctx) crowdGain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+}
 export function isMuted() { return muted; }
 
 export function unlockAudio() {
@@ -16,6 +20,7 @@ export function unlockAudio() {
     ctx = new AC();
   }
   if (ctx.state === 'suspended') void ctx.resume();
+  ensureCrowd();
 }
 
 function play(tones: Tone[]) {
@@ -37,27 +42,53 @@ function play(tones: Tone[]) {
   }
 }
 
+/** Looping filtered noise that behaves like a stadium crowd. Level is driven by setCrowd(). */
+function ensureCrowd() {
+  if (!ctx || crowdGain) return;
+  const seconds = 2;
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.frequency.value = 900;
+  band.Q.value = 0.7;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 3200;
+  crowdGain = ctx.createGain();
+  crowdGain.gain.value = 0;
+  src.connect(band).connect(lp).connect(crowdGain).connect(ctx.destination);
+  src.start();
+}
+
+/** Raise or lower the crowd. level 0..1. Ramps over `seconds`. */
+export function setCrowd(level: number, seconds = 0.6) {
+  if (!ctx || !crowdGain) return;
+  const target = muted ? 0 : Math.max(0, Math.min(1, level)) * 0.45;
+  crowdGain.gain.cancelScheduledValues(ctx.currentTime);
+  crowdGain.gain.setValueAtTime(crowdGain.gain.value, ctx.currentTime);
+  crowdGain.gain.linearRampToValueAtTime(target, ctx.currentTime + seconds);
+}
+
 export const sfx = {
-  packShake: () => play([{ freq: 180, slideTo: 260, dur: 0.5, type: 'triangle', gain: 0.15 }]),
-  deal: () => play([{ freq: 520, dur: 0.08, type: 'square', gain: 0.06 }]),
-  flipCommon: () => play([{ freq: 660, slideTo: 880, dur: 0.12, type: 'triangle', gain: 0.18 }]),
-  flipRare: () => play([{ freq: 660, slideTo: 990, dur: 0.14, gain: 0.2 }, { freq: 990, dur: 0.18, delay: 0.09, gain: 0.16 }]),
-  flipEpic: () => play([
-    { freq: 523, dur: 0.15, gain: 0.2 },
-    { freq: 659, dur: 0.15, delay: 0.1, gain: 0.2 },
-    { freq: 784, dur: 0.3, delay: 0.2, gain: 0.22 },
-  ]),
-  flipLegendary: () => play([
-    { freq: 523, dur: 0.15, gain: 0.22, type: 'sawtooth' },
-    { freq: 659, dur: 0.15, delay: 0.1, gain: 0.22, type: 'sawtooth' },
-    { freq: 784, dur: 0.15, delay: 0.2, gain: 0.22, type: 'sawtooth' },
-    { freq: 1047, dur: 0.6, delay: 0.3, gain: 0.25 },
-    { freq: 1319, dur: 0.6, delay: 0.3, gain: 0.12 },
+  packShake: () => play([{ freq: 180, slideTo: 260, dur: 0.5, type: 'triangle', gain: 0.12 }]),
+  deal: () => play([{ freq: 520, dur: 0.08, type: 'square', gain: 0.05 }]),
+  flip: () => play([{ freq: 600, slideTo: 800, dur: 0.1, type: 'triangle', gain: 0.14 }]),
+  tick: () => play([{ freq: 1800, dur: 0.025, type: 'square', gain: 0.04 }]),
+  nation: () => play([{ freq: 440, dur: 0.12, gain: 0.14 }, { freq: 660, dur: 0.14, delay: 0.1, gain: 0.14 }]),
+  club: () => play([{ freq: 784, dur: 0.12, gain: 0.14 }, { freq: 988, dur: 0.22, delay: 0.1, gain: 0.14 }]),
+  legendaryChord: () => play([
+    { freq: 523, dur: 0.6, gain: 0.18, type: 'sawtooth' },
+    { freq: 659, dur: 0.6, gain: 0.16, type: 'sawtooth' },
+    { freq: 784, dur: 0.6, gain: 0.16, type: 'sawtooth' },
+    { freq: 1047, dur: 0.9, delay: 0.15, gain: 0.2 },
   ]),
   squadComplete: () => play([
-    { freq: 392, dur: 0.2, gain: 0.2 },
-    { freq: 523, dur: 0.2, delay: 0.15, gain: 0.2 },
-    { freq: 659, dur: 0.2, delay: 0.3, gain: 0.2 },
-    { freq: 784, dur: 0.5, delay: 0.45, gain: 0.22 },
+    { freq: 392, dur: 0.2, gain: 0.18 }, { freq: 523, dur: 0.2, delay: 0.15, gain: 0.18 },
+    { freq: 659, dur: 0.2, delay: 0.3, gain: 0.18 }, { freq: 784, dur: 0.5, delay: 0.45, gain: 0.2 },
   ]),
 };
