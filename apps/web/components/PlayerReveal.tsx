@@ -1,9 +1,9 @@
 'use client';
 
 import { motion, useReducedMotion } from 'motion/react';
-import { useRef, useState } from 'react';
-import { planSquad, SQUAD_SIZE } from '@flipkick/domain';
-import { flagEmoji, makePool, STAT_LABELS, type Player, type Stats } from '../lib/players';
+import { useEffect, useRef, useState } from 'react';
+import { SQUAD_SIZE } from '@flipkick/domain';
+import { flagEmoji, STAT_LABELS, type Player, type Stats } from '../lib/players';
 import { isMuted, setCrowd, setMuted, sfx, unlockAudio } from '../lib/sound';
 import { Crest, Portrait } from './Art';
 import LineupPitch from './LineupPitch';
@@ -18,10 +18,10 @@ const wait = (ms: number, skipRef: { current: boolean }) =>
 
 export default function PlayerReveal() {
   const reduce = useReducedMotion();
-  const [plan, setPlan] = useState<Player[] | null>(null);
   const [dealt, setDealt] = useState(0);
-  const [pool] = useState<Player[]>(makePool);
   const [squad, setSquad] = useState<Player[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [batch, setBatch] = useState<Player[]>([]);
   const [views, setViews] = useState<View[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -97,16 +97,40 @@ export default function PlayerReveal() {
     await wait(900, skipRef);
   }
 
+  // Restore the server-held squad on load, so a refresh keeps progress.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/reveal', { cache: 'no-store' })
+      .then((r) => r.json() as Promise<{ dealt: number; cards: Player[] }>)
+      .then((data) => {
+        if (cancelled) return;
+        setSquad(data.cards);
+        setDealt(data.dealt);
+        if (data.cards.length >= SQUAD_SIZE) setPhase('done');
+      })
+      .catch(() => { if (!cancelled) setError('Could not load your squad. Check your connection and refresh.'); })
+      .finally(() => { if (!cancelled) setLoaded(true); });
+    return () => { cancelled = true; };
+  }, []);
+
   async function openPack() {
-    const exhausted = plan ? dealt >= plan.length : pool.length === 0;
-    if (busy || isDone || exhausted) return;
+    if (busy || isDone || !loaded) return;
     unlockAudio();
     const run = ++runRef.current;
     skipRef.current = false;
-    const planned = plan ?? planSquad(pool, Date.now());
-    const cards = planned.slice(dealt, dealt + 3);
-    setPlan(planned);
-    setDealt(dealt + cards.length);
+    let cards: Player[];
+    try {
+      const res = await fetch('/api/reveal', { method: 'POST' });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { dealt: number; cards: Player[] };
+      cards = data.cards;
+      setDealt(data.dealt);
+      setError(null);
+    } catch {
+      setError('Could not open the pack. Try again.');
+      return;
+    }
+    if (cards.length === 0) return;
     setBatch(cards);
     setViews(cards.map(() => ({ ...START })));
     setPhase('running');
@@ -158,6 +182,7 @@ export default function PlayerReveal() {
         <span>{squad.length} / {SQUAD_SIZE}</span>
       </div>
 
+      {error && <p role="alert" className="muted reveal-error">{error}</p>}
       {!isDone && phase === 'idle' && (
         <motion.button className="pack" onClick={openPack} whileHover={reduce ? undefined : { scale: 1.04 }} whileTap={reduce ? undefined : { scale: 0.96 }} aria-label="Open pack of three players">
           <span className="pack-glow" aria-hidden />
