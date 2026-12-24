@@ -35,7 +35,7 @@ function rarityOf(overall: number): Rarity {
 }
 
 export function makePool(): Player[] {
-  return Array.from({ length: 60 }, (_, i) => {
+  return Array.from({ length: 44 }, (_, i) => {
     const overall = 45 + ((i * 37) % 55);
     const pos = POSITIONS[i % 4]!;
     const jitter = (k: number) => Math.max(30, Math.min(99, overall + ((i * (k + 3) * 17) % 21) - 10));

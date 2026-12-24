@@ -1,20 +1,16 @@
 'use client';
 
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useRef, useState } from 'react';
 import { drawBatch, seededRandom, SQUAD_SIZE } from '@flipkick/domain';
 import { flagEmoji, makePool, STAT_LABELS, type Player, type Stats } from '../lib/players';
 import { isMuted, setCrowd, setMuted, sfx, unlockAudio } from '../lib/sound';
+import { Crest, Portrait } from './Art';
 
-// What is revealed so far for one card. Each card runs this sequence in order.
-interface View {
-  flipped: boolean;
-  nation: boolean;
-  overall: number; // counts up from 0
-  stats: number;   // how many of the 5 stats are shown
-  club: boolean;
-}
-const EMPTY_VIEW: View = { flipped: false, nation: false, overall: 0, stats: 0, club: false };
+// Reveal stages for one card, in order. Each stage replaces the last.
+type Stage = 'back' | 'flag' | 'club' | 'stats' | 'portrait' | 'full';
+interface View { stage: Stage; progress: number } // progress 0..1 drives the stats growth
+const START: View = { stage: 'back', progress: 0 };
 
 const wait = (ms: number, skipRef: { current: boolean }) =>
   new Promise<void>((resolve) => setTimeout(resolve, skipRef.current ? 0 : ms));
@@ -53,37 +49,40 @@ export default function PlayerReveal() {
     const card = cards[i]!;
     const alive = () => runRef.current === run;
     setActiveIndex(i);
+
+    // 1. Flip, show nationality flag only.
     sfx.flip();
-    patch(i, { flipped: true });
-    await wait(700, skipRef);
+    patch(i, { stage: 'flag' });
+    await wait(1100, skipRef);
     if (!alive()) return;
 
+    // 2. Club crest only (flag hidden).
     sfx.nation();
-    patch(i, { nation: true });
-    await wait(900, skipRef);
+    patch(i, { stage: 'club' });
+    await wait(1000, skipRef);
     if (!alive()) return;
 
-    // Overall counts up, ticking as it goes.
-    const steps = 24;
+    // 3. Stats grow from 0 to their values.
+    patch(i, { stage: 'stats', progress: 0 });
+    const steps = 20;
     for (let s = 1; s <= steps; s++) {
       if (!alive()) return;
-      const value = Math.round((card.rating * s) / steps);
-      patch(i, { overall: value });
-      if (s % 3 === 0) sfx.tick();
-      await wait(40, skipRef);
+      patch(i, { progress: s / steps });
+      if (s % 4 === 0) sfx.tick();
+      await wait(60, skipRef);
     }
-    await wait(250, skipRef);
+    await wait(300, skipRef);
     if (!alive()) return;
 
-    for (let s = 1; s <= 5; s++) {
-      patch(i, { stats: s });
-      sfx.tick();
-      await wait(330, skipRef);
-      if (!alive()) return;
-    }
+    // 4. Portrait frame only.
+    sfx.flip();
+    patch(i, { stage: 'portrait' });
+    await wait(1000, skipRef);
+    if (!alive()) return;
 
+    // 5. Full card, with overall, name, position and club.
     sfx.club();
-    patch(i, { club: true });
+    patch(i, { stage: 'full' });
     if (card.rarity === 'legendary') {
       sfx.legendaryChord();
       vibrate([60, 40, 120]);
@@ -92,7 +91,6 @@ export default function PlayerReveal() {
     } else {
       vibrate(15);
     }
-    // Crowd builds one card at a time.
     setCrowd(0.25 + i * 0.25, 0.8);
     await wait(900, skipRef);
   }
@@ -106,7 +104,7 @@ export default function PlayerReveal() {
     const cards = result.batch as Player[];
     setPool(result.rest as Player[]);
     setBatch(cards);
-    setViews(cards.map(() => ({ ...EMPTY_VIEW })));
+    setViews(cards.map(() => ({ ...START })));
     setPhase('running');
     sfx.packShake();
     vibrate([30, 40, 30]);
@@ -119,25 +117,21 @@ export default function PlayerReveal() {
     }
     if (runRef.current !== run) return;
 
-    // Group moment: all three together with a full roar.
     setPhase('group');
     setActiveIndex(-1);
     setCrowd(1, 0.4);
     sfx.legendaryChord();
     await wait(1800, skipRef);
     setCrowd(0.3, 2.5);
-    setSquad((s) => [...s, ...cards]);
-    if (squad.length + cards.length >= SQUAD_SIZE) {
+    const next = [...squad, ...cards];
+    setSquad(next);
+    if (next.length >= SQUAD_SIZE) {
       sfx.squadComplete();
       setPhase('done');
     } else {
       setPhase('idle');
     }
   }
-
-  const skip = () => {
-    skipRef.current = true;
-  };
 
   const fmtAvg = (cards: Player[]) => Math.round(cards.reduce((s, c) => s + c.rating, 0) / Math.max(1, cards.length));
 
@@ -169,17 +163,15 @@ export default function PlayerReveal() {
 
       {busy && (
         <div className="running">
-          <span className="status">
-            {phase === 'group' ? 'The pack is in!' : `Player ${activeIndex + 1} of 3`}
-          </span>
-          <button className="skip" onClick={skip}>Skip</button>
+          <span className="status">{phase === 'group' ? 'The pack is in!' : `Player ${activeIndex + 1} of 3`}</span>
+          <button className="skip" onClick={() => { skipRef.current = true; }}>Skip</button>
         </div>
       )}
 
       {batch.length > 0 && (
         <div className={`row ${phase === 'group' ? 'group' : ''}`}>
           {batch.map((card, i) => (
-            <FlipCard key={card.id} card={card} view={views[i] ?? EMPTY_VIEW} active={i === activeIndex} />
+            <FlipCard key={card.id} card={card} view={views[i] ?? START} active={i === activeIndex} />
           ))}
         </div>
       )}
@@ -208,42 +200,65 @@ export default function PlayerReveal() {
 }
 
 function FlipCard({ card, view, active }: { card: Player; view: View; active: boolean }) {
+  const { stage, progress } = view;
+  const showBack = stage === 'back';
   return (
     <motion.div
       className={`fcard rarity-${card.rarity} ${active ? 'is-active' : ''}`}
-      animate={{ rotateY: view.flipped ? 0 : 180, scale: active ? 1.06 : 1 }}
+      animate={{ rotateY: showBack ? 180 : 0, scale: active ? 1.06 : 1 }}
       transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
       style={{ transformStyle: 'preserve-3d' }}
     >
       <div className="face back"><span className="crest">FK</span></div>
       <div className="face front">
-        <div className="top">
-          <div className="ovr">{view.overall || '--'}</div>
-          <div className="pos">{view.club ? card.pos : '—'}</div>
-        </div>
-        <AnimatePresence>
-          {view.nation && (
-            <motion.div className="nation" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }}>
+        {stage === 'flag' && (
+          <motion.div className="only flag-only" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+            <span className="big-flag">{flagEmoji(card.nation.code)}</span>
+            <span className="only-label">{card.nation.name}</span>
+          </motion.div>
+        )}
+        {stage === 'club' && (
+          <motion.div className="only" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+            <Crest name={card.club} size={120} />
+          </motion.div>
+        )}
+        {stage === 'stats' && (
+          <div className="only stats-only">
+            {(Object.keys(STAT_LABELS) as (keyof Stats)[]).map((k) => {
+              const value = Math.round(card.stats[k] * progress);
+              return (
+                <div key={k} className="stat">
+                  <span>{STAT_LABELS[k]}</span>
+                  <div className="bar"><i style={{ width: `${value}%` }} /></div>
+                  <b>{value}</b>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {stage === 'portrait' && (
+          <motion.div className="only" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <Portrait seed={card.id} size={150} />
+          </motion.div>
+        )}
+        {stage === 'full' && (
+          <motion.div className="full" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div className="top">
+              <div className="ovr">{card.rating}</div>
+              <div className="pos">{card.pos}</div>
+            </div>
+            <Portrait seed={card.id} size={96} />
+            <div className="name">{card.name}</div>
+            <div className="nation">
               <span className="flag">{flagEmoji(card.nation.code)}</span>
               <span>{card.nation.name}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        <div className="name">{card.name}</div>
-        <div className="stats">
-          {(Object.keys(STAT_LABELS) as (keyof Stats)[]).map((k, idx) => (
-            <div key={k} className="stat" style={{ opacity: view.stats > idx ? 1 : 0.15 }}>
-              <span>{STAT_LABELS[k]}</span>
-              <div className="bar"><motion.i animate={{ width: view.stats > idx ? `${card.stats[k]}%` : '0%' }} transition={{ duration: 0.3 }} /></div>
-              <b>{view.stats > idx ? card.stats[k] : ''}</b>
             </div>
-          ))}
-        </div>
-        <AnimatePresence>
-          {view.club && (
-            <motion.div className="club" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>{card.club}</motion.div>
-          )}
-        </AnimatePresence>
+            <div className="club-row">
+              <Crest name={card.club} size={22} />
+              <span>{card.club}</span>
+            </div>
+          </motion.div>
+        )}
       </div>
     </motion.div>
   );

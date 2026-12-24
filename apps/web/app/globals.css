@@ -237,3 +237,20 @@ body {
 .summary { font-size: 1rem; color: #cfd8e6; margin: 0; }
 .summary strong { color: var(--gold); font-size: 1.3rem; }
 .squad-grid small { font-size: .7rem; }
+
+/* ===== Staged card content ===== */
+.fcard .only { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: .6rem; padding: 14px; text-align: center; }
+.flag-only .big-flag { font-size: 5rem; line-height: 1; }
+.only-label { font-weight: 700; font-size: .9rem; letter-spacing: .04em; opacity: .85; }
+.stats-only { align-content: center; }
+.stats-only .stat { display: grid; grid-template-columns: 2.6rem 1fr 2rem; gap: .5rem; align-items: center; width: 100%; font-size: .8rem; }
+.stats-only .stat span { font-weight: 800; letter-spacing: .05em; opacity: .85; }
+.stats-only .bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.stats-only .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--blue), var(--violet)); }
+.stats-only .stat b { text-align: right; font-variant-numeric: tabular-nums; }
+.fcard .full { position: absolute; inset: 0; padding: 14px; display: grid; justify-items: center; align-content: center; gap: .4rem; text-align: center; }
+.fcard .full .top { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; }
+.fcard .full .name { font-weight: 800; font-size: .95rem; }
+.fcard .full .nation { display: flex; gap: .4rem; align-items: center; font-size: .8rem; }
+.fcard .full .club-row { display: flex; gap: .4rem; align-items: center; font-size: .75rem; opacity: .85; }
+.fcard .full .flag { font-size: 1.1rem; }
