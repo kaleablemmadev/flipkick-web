@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, u
 import { useMemo, useRef, useState } from 'react';
 import type { Candidate } from '@flipkick/domain';
 import { drawBatch, seededRandom, SQUAD_SIZE } from '@flipkick/domain';
+import { isMuted, setMuted, sfx, unlockAudio } from '../lib/sound';
 
 type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
@@ -118,12 +119,22 @@ export default function PlayerReveal() {
   const done = squad.length >= SQUAD_SIZE;
   const progress = squad.length / SQUAD_SIZE;
 
+  const [muteState, setMuteState] = useState(false);
+  const toggleMute = () => {
+    unlockAudio();
+    const next = !isMuted();
+    setMuted(next);
+    setMuteState(next);
+  };
+
   const vibrate = (ms: number | number[]) => {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(ms);
   };
 
   const openPack = () => {
+    unlockAudio();
     if (phase === 'shaking' || done || pool.length === 0) return;
+    sfx.packShake();
     const result = drawBatch(pool, rand);
     setBatch(result.batch as Card[]);
     setPool(result.rest as Card[]);
@@ -132,6 +143,7 @@ export default function PlayerReveal() {
     vibrate([30, 40, 30]);
     setTimeout(() => {
       setPhase('dealt');
+      sfx.deal();
       setTimeout(() => flipNext(0, result.batch as Card[]), reduce ? 0 : 450);
     }, reduce ? 0 : 650);
   };
@@ -140,11 +152,14 @@ export default function PlayerReveal() {
     const card = cards[index];
     if (!card) {
       setSquad((s) => [...s, ...cards]);
+      if (squad.length + cards.length >= SQUAD_SIZE) sfx.squadComplete();
       setPhase(squad.length + cards.length >= SQUAD_SIZE ? 'done' : 'idle');
       return;
     }
     setFlipped(index + 1);
     setBurst((b) => b + 1);
+    const sound = { common: sfx.flipCommon, rare: sfx.flipRare, epic: sfx.flipEpic, legendary: sfx.flipLegendary }[card.rarity];
+    sound();
     if (card.rarity === 'legendary') {
       setShake(true);
       vibrate([60, 40, 120]);
@@ -159,6 +174,16 @@ export default function PlayerReveal() {
 
   return (
     <section className={`reveal ${shake ? 'screen-shake' : ''}`}>
+      <header className="topbar">
+        <div className="brand">Flipkick</div>
+        <button className="mute" onClick={toggleMute} aria-pressed={muteState} aria-label={muteState ? 'Unmute sound' : 'Mute sound'}>
+          {muteState ? 'Sound off' : 'Sound on'}
+        </button>
+      </header>
+      <div className="hero">
+        <h1>Build your squad</h1>
+        <p>Open packs, flip your players, and fill all 22 spots.</p>
+      </div>
       <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={SQUAD_SIZE} aria-valuenow={squad.length}>
         <motion.div className="progress-fill" animate={{ width: `${progress * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
         <span>{squad.length} / {SQUAD_SIZE}</span>
