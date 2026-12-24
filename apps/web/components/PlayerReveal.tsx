@@ -205,7 +205,7 @@ function FlipCard({ card, view, active }: { card: Player; view: View; active: bo
   return (
     <motion.div
       className={`fcard rarity-${card.rarity} ${active ? 'is-active' : ''}`}
-      animate={{ rotateY: showBack ? 180 : 0, scale: active ? 1.06 : 1 }}
+      animate={{ rotateY: showBack ? 0 : 180, scale: active ? 1.06 : 1 }}
       transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}
       style={{ transformStyle: 'preserve-3d' }}
     >
