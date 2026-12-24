@@ -205,7 +205,7 @@ body {
   border: 1px solid rgba(255,255,255,.2); background: transparent; color: var(--fg);
   padding: .35rem .8rem; border-radius: 999px; font-size: .75rem; cursor: pointer;
 }
-.row { display: flex; gap: 1.25rem; justify-content: center; flex-wrap: wrap; perspective: 1400px; min-height: 340px; align-items: center; }
+.row { display: flex; gap: 1.25rem; justify-content: center; flex-wrap: wrap; min-height: 340px; align-items: center; }
 .row.group .fcard { box-shadow: 0 0 60px rgba(255,209,102,.35); }
 .fcard {
   position: relative; width: 190px; height: 300px; border-radius: 20px; cursor: default;
@@ -619,3 +619,9 @@ body {
 .stats-only { width: 100%; justify-items: stretch; align-content: center; }
 .stats-only .stat { width: 100%; }
 .stats-only .bar { min-width: 0; }
+
+/* Each card gets its own perspective, centred on itself, so edge cards are not foreshortened */
+.fpersp { perspective: 1200px; width: fit-content; height: fit-content; display: block; }
+
+/* The global .back link style (justify-self: start) was shrinking the card back face to half width */
+.fcard .face.back { justify-self: stretch; justify-items: center; width: 100%; height: 100%; color: inherit; font-size: inherit; font-weight: inherit; text-decoration: none; }

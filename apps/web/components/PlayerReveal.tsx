@@ -209,6 +209,7 @@ function FlipCard({ card, view, active }: { card: Player; view: View; active: bo
   const { stage, progress } = view;
   const showBack = stage === 'back';
   return (
+    <div className="fpersp">
     <motion.div
       className={`fcard rarity-${card.rarity} ${active ? 'is-active' : ''}`}
       animate={{ rotateY: showBack ? 0 : 180, scale: active ? 1.06 : 1 }}
@@ -271,5 +272,6 @@ function FlipCard({ card, view, active }: { card: Player; view: View; active: bo
         )}
       </div>
     </motion.div>
+    </div>
   );
 }
