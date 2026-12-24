@@ -249,19 +249,23 @@ function FlipCard({ card, view, active }: { card: Player; view: View; active: bo
         )}
         {stage === 'full' && (
           <motion.div className="full" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <div className="top">
+            <div className="full-top">
               <div className="ovr">{card.rating}</div>
               <div className="pos">{card.pos}</div>
             </div>
-            <Portrait seed={card.id} size={96} />
-            <div className="name">{card.name}</div>
-            <div className="nation">
-              <span className="flag">{flagEmoji(card.nation.code)}</span>
-              <span>{card.nation.name}</span>
+            <div className="art">
+              <Portrait seed={card.id} size={100} />
             </div>
-            <div className="club-row">
-              <Crest name={card.club} size={22} />
-              <span>{card.club}</span>
+            <div className="name">{card.name}</div>
+            <div className="full-meta">
+              <span className="nation">
+                <span className="flag">{flagEmoji(card.nation.code)}</span>
+                <span>{card.nation.name}</span>
+              </span>
+              <span className="club-row">
+                <Crest name={card.club} size={18} />
+                <span>{card.club}</span>
+              </span>
             </div>
           </motion.div>
         )}

@@ -265,7 +265,7 @@ body {
 .fcard .full .name { font-size: clamp(.7rem, 2.8vw, .95rem); }
 .stats-only .stat { grid-template-columns: 2rem 1fr 1.6rem; font-size: clamp(.6rem, 2.2vw, .8rem); }
 .flag-only .big-flag { font-size: clamp(2.6rem, 10vw, 5rem); }
-.fcard .crest, .fcard svg { max-width: 100%; height: auto; }
+
 
 /* ===== Lineup pitch ===== */
 .lineup { width: min(680px, 96vw); display: grid; gap: .6rem; justify-items: center; }
@@ -523,3 +523,99 @@ body {
 
 /* Reduced motion for the backdrop too */
 @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }
+
+/* ===== Trading-card frames (v2) ===== */
+.fcard {
+  --frame: linear-gradient(160deg, #cfd8e6, #5b6b82 55%, #cfd8e6);
+  --glow: rgba(203,213,225,.22);
+  filter: drop-shadow(0 14px 28px rgba(0,0,0,.45));
+}
+.fcard.rarity-rare { --frame: linear-gradient(160deg, #9ff0ff, #1f8fd1 50%, #7fe3ff); --glow: rgba(76,201,240,.45); }
+.fcard.rarity-epic { --frame: linear-gradient(160deg, #f0c8ff, #8b3dff 50%, #ff7ad9); --glow: rgba(179,136,255,.5); }
+.fcard.rarity-legendary { --frame: linear-gradient(160deg, #fff3c4, #d4a017 40%, #fff8dc 60%, #b8860b); --glow: rgba(255,209,102,.6); }
+.fcard.is-active { filter: drop-shadow(0 0 26px var(--glow)) drop-shadow(0 14px 28px rgba(0,0,0,.5)); }
+
+/* Gradient frame: the rarity gradient shows through a 3px border */
+.fcard .face {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(170deg, rgba(255,255,255,.08), rgba(0,0,0,.6) 60%),
+    radial-gradient(120% 60% at 50% 0%, var(--glow), transparent 70%),
+    linear-gradient(#0d141e, #0d141e) padding-box,
+    var(--frame) border-box;
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.fcard .front { background-clip: padding-box, padding-box, padding-box, border-box; }
+.fcard .back {
+  background:
+    radial-gradient(90% 70% at 50% 30%, rgba(255,255,255,.08), transparent 70%),
+    repeating-linear-gradient(45deg, #13213a 0 9px, #0e1a2e 9px 18px) padding-box,
+    var(--frame) border-box;
+  border: 3px solid transparent;
+  border-radius: 18px;
+}
+.fcard .back .crest {
+  font-weight: 900; letter-spacing: .18em; font-size: clamp(1.1rem, 4vw, 1.6rem);
+  background: var(--frame); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Full card layout */
+.fcard .full {
+  inset: 0; padding: clamp(8px, 2.6vw, 12px);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: clamp(3px, 1vw, 6px);
+  justify-items: stretch; text-align: left; overflow: hidden;
+}
+.full-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.fcard .ovr {
+  font-size: clamp(1.7rem, 7vw, 2.6rem); font-weight: 900; line-height: .9;
+  color: #fff; text-shadow: 0 0 18px var(--glow), 0 2px 0 rgba(0,0,0,.4);
+}
+.fcard .pos {
+  font-size: clamp(.55rem, 2vw, .7rem); font-weight: 900; letter-spacing: .14em;
+  padding: .25rem .45rem; border-radius: 999px; color: #0b0f16;
+  background: var(--frame);
+}
+.fcard .art {
+  position: relative; min-height: 0; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 35%, var(--glow), rgba(0,0,0,.2) 75%);
+  display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.fcard .art svg { width: 100%; height: 100%; max-height: 100%; display: block; }
+.fcard .name {
+  font-weight: 900; font-size: clamp(.66rem, 2.8vw, .92rem); letter-spacing: .02em;
+  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-align: center; padding-top: 2px;
+}
+.fcard .full-meta { display: grid; gap: 3px; border-top: 1px solid rgba(255,255,255,.12); padding-top: 5px; }
+.fcard .full .nation, .fcard .full .club-row {
+  display: flex; gap: .35rem; align-items: center; font-size: clamp(.58rem, 2.3vw, .75rem);
+  white-space: nowrap; overflow: hidden; min-width: 0;
+}
+.fcard .full .nation span:last-child, .fcard .full .club-row span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.fcard .full .flag { font-size: clamp(.9rem, 3.4vw, 1.05rem); line-height: 1; }
+.fcard .full .club-row { opacity: .9; }
+.fcard .full .club-row svg { flex: none; }
+
+/* Gloss sheen that sweeps once across the face when the full card appears */
+.fcard .front::after {
+  content: ''; position: absolute; inset: 0; border-radius: 18px; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%);
+  transform: translateX(-120%); animation: sheen 1.1s .15s ease-out 1 forwards;
+}
+@keyframes sheen { to { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .fcard .front::after { animation: none; display: none; } }
+
+/* Legendary frames shimmer slowly */
+.fcard.rarity-legendary .face { background-size: auto, auto, auto, 240% 240%; animation: frame-shift 4s linear infinite; }
+@keyframes frame-shift { 0% { background-position: 0 0, 0 0, 0 0, 0% 0%; } 100% { background-position: 0 0, 0 0, 0 0, 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .fcard.rarity-legendary .face { animation: none; } }
+
+/* Filters flatten 3D and expose the card back; glow is drawn with box-shadow instead */
+.fcard, .fcard.is-active { filter: none; }
+.fcard .face { box-shadow: 0 16px 34px rgba(0,0,0,.5), 0 0 0 transparent; }
+.fcard.is-active .front { box-shadow: 0 16px 34px rgba(0,0,0,.5), 0 0 34px var(--glow); }
+.stats-only { width: 100%; justify-items: stretch; align-content: center; }
+.stats-only .stat { width: 100%; }
+.stats-only .bar { min-width: 0; }
